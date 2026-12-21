@@ -1,0 +1,70 @@
+/* 紙本（A5）排版：只在 print/build.mjs 產生 PDF 時注入，不影響網站。
+   版心 128mm × 189mm、內文 9pt；版面先以 685px 寬排好，列印時再縮成 12/17 倍。 */
+@page { size: 148mm 210mm; margin: 9mm 8mm 12mm 8mm; }
+/* 左頁（偶數頁）裝訂邊在右、右頁（奇數頁）裝訂邊在左；頁碼放外側 */
+/* padding-bottom 把頁碼往上推，離紙張底邊約 6mm（不加的話只有 4mm，裁切稍偏就貼邊） */
+@page :left  { margin-left: 8mm; margin-right: 12mm; @bottom-left  { content: counter(page); font: 14.5px "Noto Sans TC", sans-serif; color: #333; padding-bottom: 4mm; } }
+@page :right { margin-left: 12mm; margin-right: 8mm; @bottom-right { content: counter(page); font: 14.5px "Noto Sans TC", sans-serif; color: #333; padding-bottom: 4mm; } }
+/* 書名頁、空白頁不印頁碼 */
+@page plain { @bottom-left { content: none; } @bottom-right { content: none; } }
+
+/* 書名頁與封面同一組字體：宋體-繁 Bold（Songti TC Bold），英文用 Times New Roman Bold */
+@font-face { font-family: "CoverLatin"; src: local("TimesNewRomanPS-BoldMT"); unicode-range: U+0020-007E; }
+@font-face { font-family: "CoverSong"; src: local("STSongti-TC-Bold"); }
+
+:root { --bg: #fff; --fg: #111; --fg-soft: #444; }
+html, body { background: #fff !important; }
+body { margin: 0 !important; line-height: 1.65 !important; }
+header.site, aside.sidebar, .sb-resize, .menu-backdrop, .sb-open, footer.site { display: none !important; }
+.layout { display: block !important; }
+main.wrap { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+main a { color: inherit; text-decoration: none; }
+
+/* ---------- 分頁 ---------- */
+main h1 { break-before: page; margin-top: 0; padding-top: 1rem; }
+main h1, main h2, main h3 { break-after: avoid; break-inside: avoid; }
+main p { orphans: 2; widows: 2; }
+
+/* ---------- 間距：比網站緊，讓一頁放得下更多內容 ---------- */
+main p { margin: .62rem 0; }
+main h2 { margin-top: 1.7rem; }
+main h3 { margin-top: 1.3rem; }
+main figure { margin: 1.1rem 0; }
+main .box { margin: 1rem 0; padding: .7rem 1rem; }
+main .modes-grid { margin: 1rem 0; }
+main mjx-container[display="true"] { margin: .6em 0 !important; }
+main figure, main table, main .fig-ctl, main .fig-legend, main mjx-container[display="true"] { break-inside: avoid; }
+main .box { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+main .box > .box-label { break-after: avoid; }
+main .table-scroll { overflow: visible; }
+
+/* ---------- 很高的多行算式：prepare.js 拆成一行一塊（bk-part），塊與塊之間可以分頁 ---------- */
+/* 上邊界由 prepare.js 設成負值，疊掉相鄰兩塊各自的上下留白 */
+main mjx-container.bk-part:not(.bk-last) { margin-bottom: 0 !important; }
+/* 不讓第一行或最後一行單獨落在一頁 */
+main mjx-container.bk-part.bk-first { break-after: avoid; }
+main mjx-container.bk-part.bk-last { break-before: avoid; }
+
+/* ---------- 互動控制：紙上只留參數值與圖例 ---------- */
+.bk-hide { display: none !important; }
+.fig-ctl input[type=range], .fig-ctl .dial, .fig-ctl button { display: none !important; }
+.fig-ctl .row:has(> label > input[type=range]) { display: flex !important; }
+.fig-ctl label { cursor: default; white-space: normal; }
+
+/* ---------- 書名頁：比照封面（三行大字，最長一行撐滿版心） ---------- */
+.bk-title { page: plain; position: relative; height: 1000px; overflow: hidden; break-after: page; font-family: "CoverLatin", "CoverSong", serif; color: #000; text-align: center; }
+.bk-title .bk-t { position: absolute; left: 0; right: 0; top: 32px; font-size: 168px; line-height: 1.12; }
+.bk-title .bk-t span { display: block; white-space: nowrap; }
+.bk-title .bk-a { position: absolute; left: 0; right: 0; top: 808px; font-size: 62px; white-space: nowrap; }
+.bk-blank { page: plain; break-before: page; break-after: page; height: 1px; }
+
+/* ---------- 目錄 ---------- */
+.bk-toc { break-before: page; font-family: "Noto Sans TC", "PingFang TC", sans-serif; }
+main .bk-toc h1 { break-before: auto; font-size: 1.7rem; padding-top: 0; margin: 0 0 1.4rem; }
+.bk-row { display: flex; align-items: baseline; line-height: 1.5; break-inside: avoid; }
+.bk-row.part { font-weight: 700; font-size: 1rem; margin-top: 1rem; break-after: avoid; }
+.bk-row.sec { font-size: .9rem; margin-top: .28rem; padding-left: 1.3em; }
+.bk-row.pending { font-weight: 400; color: #9a9a9a; }
+.bk-row.about { margin-top: 1.4rem; }
+.bk-row .dots { flex: 1; min-width: 1.5em; margin: 0 .55em; border-bottom: 1.5px dotted #aaa; position: relative; top: -.3em; }
+.bk-row .p { min-width: 1.9em; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
